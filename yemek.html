@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yemek tarifleri</title>
+<meta name="claude:search" content="Kişisel yemek tarifi defteri. Yapılan tarifleri malzeme, yapılış, tarih ve notlarla kaydeder. Tarayıcıda saklanır.">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --paper: #f7f3ea; --ink: #2b2b2b; --muted: #8a8478;
+  --line: #d9d2c3; --accent: #e0803c; --card: #fffdf7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1f1d1a; --ink: #ece7dc; --muted: #9a9385;
+    --line: #3d3a34; --accent: #f0a060; --card: #2a2722;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1f1d1a; --ink: #ece7dc; --muted: #9a9385;
+  --line: #3d3a34; --accent: #f0a060; --card: #2a2722;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: "Patrick Hand", "Segoe Print", cursive, sans-serif;
+  font-size: 16px; padding: 10px 10px 30px; max-width: 640px; margin: 0 auto;
+}
+h1 { font-size: 22px; font-weight: normal; color: var(--accent); margin: 6px 0 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+.dotted {
+  background-color: var(--card);
+  background-image: radial-gradient(var(--line) 1.1px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+.head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ad { flex: 1; background: transparent; border: none; border-bottom: 1px dashed var(--line); color: var(--ink); font-family: inherit; font-size: 19px; outline: none; padding: 2px 0; }
+.tarih { background: transparent; border: none; color: var(--muted); font-family: inherit; font-size: 14px; outline: none; }
+label { display: block; color: var(--muted); font-size: 14px; margin-top: 8px; }
+textarea {
+  width: 100%; background: transparent; border: none; color: var(--ink);
+  font-family: inherit; font-size: 16px; line-height: 1.6; resize: vertical; outline: none; min-height: 60px;
+}
+.yildiz { font-size: 18px; color: var(--accent); cursor: pointer; background: transparent; border: none; padding: 0 2px; font-family: inherit; }
+.sil { background: transparent; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-family: inherit; font-size: 13px; padding: 2px 8px; cursor: pointer; }
+.ekle { width: 100%; background: transparent; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-family: inherit; font-size: 16px; padding: 10px; cursor: pointer; }
+.status { color: var(--muted); font-size: 12px; text-align: right; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Yaptığım tarifler</h1>
+
+<div id="liste"></div>
+
+<button class="ekle" id="ekleBtn">+ yeni tarif</button>
+
+<div class="status" id="status"></div>
+
+<script>
+let tarifler = [];
+try { tarifler = JSON.parse(localStorage.getItem("yemek1") || "[]"); } catch (e) { tarifler = []; }
+
+function save() {
+  const st = document.getElementById("status");
+  try { localStorage.setItem("yemek1", JSON.stringify(tarifler)); st.textContent = "Kaydedildi"; }
+  catch (e) { st.textContent = "Bu tarayıcıda kayıt yapılamıyor."; }
+}
+
+function bugun() {
+  const d = new Date();
+  return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+}
+
+function render() {
+  const liste = document.getElementById("liste");
+  liste.innerHTML = "";
+  tarifler.forEach((t, i) => {
+    const kart = document.createElement("div");
+    kart.className = "card dotted";
+    kart.innerHTML = `
+      <div class="head">
+        <input class="ad" placeholder="Tarif adı" value="${t.ad || ""}">
+        <input class="tarih" value="${t.tarih || ""}" placeholder="tarih">
+      </div>
+      <div>
+        ${[1,2,3,4,5].map(n => `<button class="yildiz" data-n="${n}">${n <= (t.puan || 0) ? "★" : "☆"}</button>`).join("")}
+      </div>
+      <label>Malzemeler</label>
+      <textarea class="mal" placeholder="Malzemeleri alt alta yaz">${t.malzeme || ""}</textarea>
+      <label>Yapılışı</label>
+      <textarea class="yap" placeholder="Nasıl yaptın">${t.yapilis || ""}</textarea>
+      <label>Notlar</label>
+      <textarea class="not" placeholder="Bir dahaki sefere ne değişecek">${t.not || ""}</textarea>
+      <div style="text-align:right; margin-top:8px;"><button class="sil">Tarifi sil</button></div>`;
+
+    kart.querySelector(".ad").addEventListener("input", e => { t.ad = e.target.value; save(); });
+    kart.querySelector(".tarih").addEventListener("input", e => { t.tarih = e.target.value; save(); });
+    kart.querySelector(".mal").addEventListener("input", e => { t.malzeme = e.target.value; save(); });
+    kart.querySelector(".yap").addEventListener("input", e => { t.yapilis = e.target.value; save(); });
+    kart.querySelector(".not").addEventListener("input", e => { t.not = e.target.value; save(); });
+    kart.querySelectorAll(".yildiz").forEach(b => b.addEventListener("click", () => {
+      const n = parseInt(b.dataset.n, 10);
+      t.puan = t.puan === n ? 0 : n;
+      save(); render();
+    }));
+    kart.querySelector(".sil").addEventListener("click", () => {
+      tarifler.splice(i, 1);
+      save(); render();
+    });
+    liste.appendChild(kart);
+  });
+}
+
+document.getElementById("ekleBtn").addEventListener("click", () => {
+  tarifler.unshift({ ad: "", tarih: bugun(), malzeme: "", yapilis: "", not: "", puan: 0 });
+  save(); render();
+});
+
+render();
+</script>
+</body>
+</html>
